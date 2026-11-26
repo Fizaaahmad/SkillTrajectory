@@ -2,6 +2,8 @@
 
 Review date: 2026-11-26 (Asia/Karachi).
 
+Historical snapshot: this report describes the review before the initial commit and subsequent improvements. Its Git state, dependency inventory, implementation details, and test counts are not current. See [PHASE_1_IMPROVEMENTS.md](PHASE_1_IMPROVEMENTS.md) for the resolution of findings and current verification.
+
 ## 1. Verdict and review scope
 
 The functional Phase 1 foundation is implemented, and all checks rerun for this review passed. All eleven requested implementation categories are present. However, implementation completeness should be distinguished from full quality assurance: browser behavior and accessibility have not been verified, remote CI has not run, and several maintainability and documentation issues remain.

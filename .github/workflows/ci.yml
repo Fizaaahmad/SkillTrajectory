@@ -21,6 +21,9 @@ jobs:
       - run: npm run build
   backend:
     runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python-version: ["3.12", "3.14"]
     services:
       postgres:
         image: pgvector/pgvector:0.8.7-pg17-trixie
@@ -33,7 +36,7 @@ jobs:
           --health-cmd "pg_isready -U ci -d skilltrajectory_test"
           --health-interval 5s --health-timeout 3s --health-retries 10
     env:
-      DATABASE_URL: postgresql+psycopg://ci:ci-test-only@localhost:5432/skilltrajectory_test
+      DATABASE_URL: postgresql+psycopg://ci:ci-test-only@127.0.0.1:5432/skilltrajectory_test
       RUN_DB_TESTS: "1"
     defaults:
       run:
@@ -42,9 +45,37 @@ jobs:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v6
         with:
-          python-version: "3.12"
+          python-version: ${{ matrix.python-version }}
       - run: uv sync --locked
       - run: uv run ruff check .
       - run: uv run ruff format --check .
       - run: uv run alembic upgrade head
       - run: uv run pytest
+      - uses: actions/setup-node@v4
+        if: matrix.python-version == '3.12'
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Build frontend for service integration
+        if: matrix.python-version == '3.12'
+        working-directory: frontend
+        run: |
+          npm ci
+          npm run build
+      - name: Verify the full HTTP chain
+        if: matrix.python-version == '3.12'
+        run: |
+          uv run uvicorn app.main:app --host 127.0.0.1 --port 8000 &
+          API_PID=$!
+          npm --prefix ../frontend start -- --hostname 127.0.0.1 --port 3000 &
+          FRONTEND_PID=$!
+          trap 'kill "$API_PID" "$FRONTEND_PID" 2>/dev/null || true' EXIT
+          for url in http://127.0.0.1:8000/health/ready http://127.0.0.1:3000; do
+            for attempt in {1..30}; do
+              if curl --fail --silent --max-time 2 "$url" >/dev/null; then break; fi
+              sleep 1
+            done
+            curl --fail --silent --max-time 2 "$url" >/dev/null
+          done
+          RUN_SERVICE_TESTS=1 npm --prefix ../frontend test

@@ -13,4 +13,6 @@ def upgrade():
 
 
 def downgrade():
-    op.execute("DROP EXTENSION IF EXISTS vector")
+    # Extensions are shared database infrastructure and may predate this project.
+    # Leave vector installed; downgrading still removes this Alembic revision.
+    pass

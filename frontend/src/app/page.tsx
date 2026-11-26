@@ -1,5 +1,6 @@
 import { ServiceStatus } from "@/components/service-status";
 import Link from "next/link";
+import styles from "./page.module.css";
 
 const pillars = [
   [
@@ -18,31 +19,31 @@ const pillars = [
 
 export default function Home() {
   return (
-    <main>
-      <header>
-        <Link className="brand" href="/">
+    <main className={styles.page}>
+      <header className={styles.header}>
+        <Link className={styles.brand} href="/">
           SkillTrajectory<span> / </span>
         </Link>
-        <span className="badge">Foundation · Phase 1</span>
+        <span className={styles.badge}>Foundation · Phase 1</span>
       </header>
-      <section className="hero">
-        <p className="eyebrow">AI career intelligence</p>
+      <section className={styles.hero}>
+        <p className={styles.eyebrow}>AI career intelligence</p>
         <h1>
           Your next move.
           <br />
           <span>Grounded in evidence.</span>
         </h1>
-        <p className="intro">
+        <p className={styles.intro}>
           A clearer path from software engineering to AI engineering. Connect
           market requirements, demonstrated skills, and career outcomes.
         </p>
-        <a className="text-link" href="#direction">
+        <a className={styles.textLink} href="#direction">
           Explore the direction
         </a>
       </section>
       <section
         id="direction"
-        className="pillars"
+        className={styles.pillars}
         aria-label="Product direction"
       >
         {pillars.map(([title, description]) => (
@@ -53,7 +54,7 @@ export default function Home() {
         ))}
       </section>
       <ServiceStatus />
-      <footer>
+      <footer className={styles.footer}>
         <span>SkillTrajectory</span>
         <p>
           Foundation in place. Career intelligence modules are planned for

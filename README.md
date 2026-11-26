@@ -68,15 +68,28 @@ npm test
 npm run build
 ```
 
-Unit tests isolate database dependencies. The explicitly enabled integration test requires a migrated PostgreSQL instance and verifies vector operations and migration state. The GitHub Actions workflow is configured to run both; remote execution has not yet been verified.
+Unit tests isolate database dependencies. Set RUN_DB_TESTS=1 to run PostgreSQL integration tests. They create and drop uniquely named temporary databases, so the configured local test user needs CREATEDB permission (the Compose user has it). They exercise migrations, schema failures, vector operations, downgrade/upgrade recovery, and real statement timeouts without changing the development database. The GitHub Actions workflow is configured to run both suites; remote execution of these changes remains unverified.
+
+Frontend tests cover the health helper, proxy route, and status component. Two real-service tests are skipped by default. With the current frontend, backend, and migrated database running, enable them from frontend:
+
+```powershell
+$env:RUN_SERVICE_TESTS = "1"
+npm test
+Remove-Item Env:RUN_SERVICE_TESTS
+```
+
+These use http://127.0.0.1:3000 and http://127.0.0.1:8000 by default. FRONTEND_TEST_URL and BACKEND_TEST_URL can point them to other local test ports. They never start, stop, or migrate services.
 
 ## Configuration and operations
 
 - Root .env configures Compose; backend/.env configures FastAPI; frontend/.env.local configures the server-only BACKEND_URL.
-- Backend commands run from backend so settings and migration paths resolve correctly.
+- Run backend commands from backend for Alembic's CLI paths. Settings resolve backend/.env relative to the source tree, independently of the working directory.
 - Database binds to loopback and persists in a named Docker volume.
 - The default host database port is 15432 to avoid common local PostgreSQL conflicts.
-- Liveness reports a running API process. Readiness returns 503 for connection errors, missing pgvector, or an unexpected migration revision.
+- Liveness reports a running API process. Readiness compares all applied revisions against Alembic's current migration heads and checks pgvector. HTTP 503 responses distinguish database unavailability, incomplete schema, and failed checks. Both endpoints declare typed OpenAPI responses and disable caching.
+- DATABASE_URL must use postgresql+psycopg and include one host, credentials, and a database. Invalid settings fail at application import/startup without printing the URL. Optional URL query parameters are limited to sslmode, sslrootcert, sslcert, sslkey, and application_name; timeout overrides are intentionally rejected.
+- Readiness uses unpooled connections with a two-second connect timeout and one-second statement timeout. The frontend proxy waits seven seconds; the browser waits nine seconds. These provide nested budgets for normal database operations, not a guaranteed wall-clock deadline under every network failure.
+- The status display is a snapshot checked on load or manual refresh. Pending checks disable refresh and are cancelled on unmount. Specific failure messages help distinguish backend, database, and migration problems.
 - Migrations run explicitly; application startup does not change the database.
 - Stop the servers with Ctrl+C; stop PostgreSQL with `docker compose down`. This preserves database data.
 - Do not commit .env files, real credentials, or personal data.
@@ -84,4 +97,4 @@ Unit tests isolate database dependencies. The explicitly enabled integration tes
 
 See [product requirements](docs/PRODUCT_REQUIREMENTS.md), [architecture](docs/ARCHITECTURE.md), and [roadmap](docs/IMPLEMENTATION_ROADMAP.md).
 
-The dated [Phase 1 review report](PHASE_1_REPORT.md) records the implementation review and its verification limits before the initial commit. Browser visual/accessibility verification remains outstanding.
+The dated [Phase 1 review report](PHASE_1_REPORT.md) records the pre-improvement review. See [Phase 1 improvements](PHASE_1_IMPROVEMENTS.md) for fixes and current verification results. Browser visual/accessibility verification remains outstanding.

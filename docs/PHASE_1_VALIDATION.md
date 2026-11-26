@@ -1,5 +1,7 @@
 # Phase 1 validation
 
+Historical initial-foundation results. See [current improvement results](../PHASE_1_IMPROVEMENTS.md) for the expanded implementation and test suite.
+
 Validated locally on Windows with Node.js 22.23.2, Python 3.14.6, Docker Compose, PostgreSQL 17.12, and pgvector 0.8.7.
 
 ## Results
